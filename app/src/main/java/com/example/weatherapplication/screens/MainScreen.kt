@@ -1,230 +1,201 @@
 package com.example.weatherapplication.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Text
-import com.example.weatherapplication.api.NetworkState
-import com.example.weatherapplication.viewModels.WeatherViewModels
-import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.weatherapplication.api.NetworkState
 import com.example.weatherapplication.model.WeatherApiModel
+import com.example.weatherapplication.viewModels.WeatherViewModels
 
 @Composable
-fun MainScreen(viweModel: WeatherViewModels) {
+fun MainScreen(viewModel: WeatherViewModels) {
 
-    val wather = viweModel.weatherM.collectAsState()
-    val text = remember {
-        mutableStateOf(" ")
-    }
+    val weather = viewModel.weatherM.collectAsState()
+    val cityText = remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(5.dp),
+            .fillMaxSize().background(color = Color(0xFF8E24AA))
+            .background(Color(0xFF00ACC1))
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(45.dp))
+
+        Spacer(modifier = Modifier.height(50.dp))
+
+        Text(
+            text = "Weather Application",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Serif,
+            color = Color(0xFF0A3D62)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
+            verticalAlignment = Alignment.CenterVertically
         ) {
+
             OutlinedTextField(
-                value = text.value,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(12.dp),
-                onValueChange = {
-                    text.value = it
+                value = cityText.value,
+                onValueChange = { cityText.value = it },
+                modifier = Modifier.weight(1f),
+                label = { Text("Enter City Name") },
+                singleLine = true
+            )
 
-                },
-                label = {
-                    Text(text = "Enter the City name")
-                })
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+
             IconButton(
-                onClick = {
-                    viweModel.getcity(text.value)
-
-                },
-
-                ) {
+                onClick = { viewModel.getcity(cityText.value) }
+            ) {
                 Icon(
-                    imageVector = Icons.Default.Search, contentDescription = "Search",
-                    modifier = Modifier
-                        .background(Color.Blue)
-                        .padding(3.dp)
-                        .size(50.dp)
-                        .background(color = Color.Magenta)
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search",
+                    tint = Color(0xFF0A3D62),
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(60.dp))
+
+        when (val result = weather.value) {
+
+            NetworkState.Empty -> {
+                Text(
+                    text = "Search city to get weather",
+                    fontSize = 18.sp,
+                    color = Color.Gray
                 )
             }
 
-
-        }
-        when (val result = wather.value) {
-            NetworkState.Empty -> {
-
-                Column(modifier = Modifier.fillMaxSize().padding(10.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "Search Weather.....",
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 35.sp)
-
-                }
-            }
-
             NetworkState.Loading -> {
-                Column(modifier = Modifier.fillMaxSize().padding(10.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-
-                    CircularProgressIndicator()
-                }
+                CircularProgressIndicator()
             }
 
             is NetworkState.error<*> -> {
-                Text(text = result.message.toString())
+                Text(
+                    text = result.message.toString(),
+                    color = Color.Red
+                )
             }
 
             is NetworkState.success<*> -> {
                 WeatherDetails(data = result.data as WeatherApiModel)
-
             }
         }
-
     }
-
 }
 
 @Composable
 fun WeatherDetails(data: WeatherApiModel) {
 
-    Column(
+    Card(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(5.dp)
-            .background(color = Color.White),
-        horizontalAlignment = Alignment.CenterHorizontally
-    )
-    {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.Start
-        ) {
-            Icon(
-                imageVector = Icons.Default.LocationOn, contentDescription = "Search",
-                modifier = Modifier.size(30.dp)
-            )
-            Spacer(modifier = Modifier.width(9.dp))
-            Text(text = data.location.name, color = Color.Blue, fontSize = 20.sp)
-            Spacer(modifier = Modifier.width(15.dp))
-            Text(
-                text = data.location.country,
-                color = Color.Blue,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.End,
-                fontFamily = FontFamily.Serif
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = data.current.temp_c,
-            fontSize = 50.sp,
-            color = Color.Blue,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Serif
-        )
-        Spacer(Modifier.height(20.dp))
+            .fillMaxWidth()
+            .padding(top = 10.dp).background(color=Color(0xFF8E24AA)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(6.dp)
+    ) {
 
-        AsyncImage(
-            modifier = Modifier.size(220.dp),
-            model = "https:${data.current.condition.icon}".replace("64x64", "128x128"),
-            contentDescription = "icon"
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        if (data.current.condition.text != null) {
+        Column(
+            modifier = Modifier.padding(7.dp).background(color=Color(0xFF8E24AA)),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = Color.Red
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "${data.location.name}, ${data.location.country}",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            Text(
+                text = "${data.current.temp_c} °C",
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0A3D62)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AsyncImage(
+                model = "https:${data.current.condition.icon}".replace("64x64", "128x128"),
+                contentDescription = "Weather Icon",
+                modifier = Modifier.size(150.dp)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Text(
                 text = data.current.condition.text.toString(),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold)
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium
+            )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(25.dp))
 
-            Card(
-            modifier = Modifier.padding(3.dp).background(Color.Gray).padding(6.dp)
-            ){
-                Column(modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.SpaceAround
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly) {
-                       SimpleDesign(key = "Humidity",value = data.current.humidity)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        SimpleDesign(key = "Wind",value = data.current.wind_kph)
-                    }
-                    Spacer(modifier = Modifier.height(25.dp))
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly) {
-                        SimpleDesign(key = "Pressure",value = data.current.pressure_mb)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        SimpleDesign(key = "Visibility",value = data.current.vis_km)
-
-                    }
-                    Spacer(modifier = Modifier.height(25.dp))
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly) {
-                        SimpleDesign(key = "Clound",value = data.current.cloud)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        SimpleDesign(key = "Update",value = data.current.wind_degree)
-
-                    }
-                }
-
-            }
+            WeatherInfoRow("Humidity", data.current.humidity)
+            WeatherInfoRow("Wind (kph)", data.current.wind_kph)
+            WeatherInfoRow("Pressure", data.current.pressure_mb)
+            WeatherInfoRow("Visibility", data.current.vis_km)
         }
-
     }
-    
 }
 
 @Composable
-fun SimpleDesign(key: String, value: String) {
-    Column() {
-        Text(text = key, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,fontSize = 20.sp)
-        Spacer(modifier = Modifier.height(7.dp))
-        Text(text = value,fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+fun WeatherInfoRow(title: String, value: String) {
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+
+        Text(
+            text = title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(start = 12.dp, bottom = 10.dp)
+        )
+
+        Text(
+            text = value,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.padding(end = 12.dp, bottom = 10.dp)
+        )
     }
-    
 }
